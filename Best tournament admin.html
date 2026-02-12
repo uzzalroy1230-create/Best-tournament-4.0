@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZARA ADMIN | Secure Shell</title>
+    <script src="https://www.gstatic.com/firebasejs/9.12.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.12.1/firebase-database-compat.js"></script>
+    <style>
+        :root { --primary: #ff9800; --bg: #0f0f0f; --card: #1a1a1a; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .hidden { display: none !important; }
+        .container { background: var(--card); padding: 30px; border-radius: 20px; border: 1px solid #333; width: 90%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h2 { color: var(--primary); margin-bottom: 20px; font-size: 1.5rem; letter-spacing: 1px; }
+        input { width: 100%; padding: 15px; margin: 10px 0; border-radius: 10px; border: 1px solid #444; background: #222; color: white; box-sizing: border-box; font-size: 1rem; }
+        button { width: 100%; padding: 15px; margin-top: 15px; border-radius: 10px; border: none; background: var(--primary); color: black; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.3s; }
+        button:active { transform: scale(0.98); }
+        .status { margin-top: 15px; font-size: 0.8rem; color: #888; }
+    </style>
+</head>
+<body>
+
+    <div id="lockScreen" class="container">
+        <h2>ZARA AUTH</h2>
+        <input type="password" id="adminPin" placeholder="Enter Admin PIN" inputmode="numeric">
+        <button onclick="checkPin()">UNLOCK TERMINAL</button>
+    </div>
+
+    <div id="adminPanel" class="container hidden">
+        <h2>COMMAND CENTER</h2>
+        <p style="font-size: 0.9rem; color: #bbb;">Match: <b>Sunday Tournament</b></p>
+        <input type="text" id="roomId" placeholder="Free Fire Room ID">
+        <input type="text" id="roomPass" placeholder="Room Password">
+        <button onclick="updateRoom()">DEPLOY TO PLAYERS</button>
+        <div id="log" class="status">System Standby...</div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const MASTER_PIN = "7860"; // Change this to your secret 4-digit PIN!
+        
+        const firebaseConfig = {
+            databaseURL: "https://zara-ff-default-rtdb.firebaseio.com" // Update with your actual URL
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // --- 2. SECURITY LOGIC ---
+        function checkPin() {
+            const input = document.getElementById('adminPin').value;
+            if(input === "7860") {
+                document.getElementById('lockScreen').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+            } else {
+                alert("ACCESS DENIED: Incorrect PIN");
+            }
+        }
+
+        // --- 3. DATA PUSH LOGIC ---
+        function updateRoom() {
+            const id = document.getElementById('roomId').value;
+            const pass = document.getElementById('roomPass').value;
+            const log = document.getElementById('log');
+
+            if(!id || !pass) {
+                alert("Boss, I need both ID and Password.");
+                return;
+            }
+
+            log.innerText = "Syncing with Zara Cloud...";
+            
+            db.ref('current_match').set({
+                room_id: id,
+                room_pass: pass,
+                status: "READY",
+                last_updated: Date.now()
+            }).then(() => {
+                log.innerText = "SUCCESS: Room info pushed to all players.";
+                log.style.color = "#4caf50";
+                // Clear fields after success
+                document.getElementById('roomId').value = "";
+                document.getElementById('roomPass').value = "";
+            }).catch((error) => {
+                log.innerText = "ERROR: " + error.message;
+                log.style.color = "#f44336";
+            });
+        }
+    </script>
+</body>
+</html>
